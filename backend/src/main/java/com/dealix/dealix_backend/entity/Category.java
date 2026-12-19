@@ -30,8 +30,22 @@ public class Category {
     @Column(name = "updated_at", nullable = false)
     private LocalDateTime updatedAt;
 
+    public Category() {
+    }
+
+    public Category(String name, String slug, String description) {
+        this.name = name;
+        this.slug = slug;
+        this.description = description;
+        this.isActive = true;
+    }
+
     public Long getId() {
         return id;
+    }
+
+    public void setId(Long id) {
+        this.id = id;
     }
 
     public String getName() {
@@ -83,5 +97,4 @@ public class Category {
     public void deactivate() {
         this.isActive = false;
     }
-}
 }

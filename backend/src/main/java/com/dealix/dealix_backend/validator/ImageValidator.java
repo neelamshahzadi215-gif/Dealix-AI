@@ -12,7 +12,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 
-@Component
+@Component("geminiImageValidator")
 public class ImageValidator {
 
     public static final long MAX_IMAGE_SIZE_BYTES = 3L * 1024 * 1024; // 3 MB per Backend Design PDF
