@@ -1,3 +1,4 @@
+
 package com.dealix.dealix_backend.entity;
 
 import jakarta.persistence.*;
@@ -36,11 +37,34 @@ public class Product {
     @Column(nullable = false, length = 20)
     private String status = "ACTIVE";
 
-    @Column(name = "created_at", nullable = false, updatable = false)
+    @Column(name = "created_at", insertable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    @Column(name = "updated_at", nullable = false)
+    @Column(name = "updated_at", insertable = false, updatable = false)
     private LocalDateTime updatedAt;
+
+    public Product() {
+    }
+
+    public Product(
+            Long categoryId,
+            String name,
+            String brand,
+            String model,
+            String barcode,
+            String description,
+            String imageUrl,
+            String status
+    ) {
+        setCategoryId(categoryId);
+        this.name = name;
+        this.brand = brand;
+        this.model = model;
+        this.barcode = barcode;
+        this.description = description;
+        this.imageUrl = imageUrl;
+        this.status = status;
+    }
 
     public Long getId() {
         return id;
@@ -56,6 +80,20 @@ public class Product {
 
     public void setCategory(Category category) {
         this.category = category;
+    }
+
+    public Long getCategoryId() {
+        return category != null ? category.getId() : null;
+    }
+
+    public void setCategoryId(Long categoryId) {
+        if (categoryId == null) {
+            this.category = null;
+        } else {
+            Category newCategory = new Category();
+            newCategory.setId(categoryId);
+            this.category = newCategory;
+        }
     }
 
     public String getName() {
@@ -120,5 +158,27 @@ public class Product {
 
     public LocalDateTime getUpdatedAt() {
         return updatedAt;
+    }
+
+    public void updateDetails(
+            Long categoryId,
+            String name,
+            String brand,
+            String model,
+            String barcode,
+            String description,
+            String imageUrl
+    ) {
+        setCategoryId(categoryId);
+        this.name = name;
+        this.brand = brand;
+        this.model = model;
+        this.barcode = barcode;
+        this.description = description;
+        this.imageUrl = imageUrl;
+    }
+
+    public void deactivate() {
+        this.status = "INACTIVE";
     }
 }

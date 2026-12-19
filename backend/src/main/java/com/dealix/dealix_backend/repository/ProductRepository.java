@@ -1,3 +1,4 @@
+
 package com.dealix.dealix_backend.repository;
 
 import com.dealix.dealix_backend.entity.Product;
@@ -11,6 +12,29 @@ import java.util.Optional;
 
 @Repository
 public interface ProductRepository extends JpaRepository<Product, Long> {
+
+    // Feature branch methods
+
+    List<Product> findAllByStatusOrderByCreatedAtDesc(String status);
+
+    Optional<Product> findByIdAndStatus(Long id, String status);
+
+    boolean existsByBarcode(String barcode);
+
+    boolean existsByBarcodeAndIdNot(String barcode, Long id);
+
+    Optional<Product> findByBarcodeAndStatus(String barcode, String status);
+
+    List<Product> findByStatusAndNameContainingIgnoreCaseOrStatusAndBrandContainingIgnoreCaseOrStatusAndBarcodeContaining(
+            String status1,
+            String name,
+            String status2,
+            String brand,
+            String status3,
+            String barcode
+    );
+
+    // Dev branch methods
 
     @Query("""
             SELECT p FROM Product p
