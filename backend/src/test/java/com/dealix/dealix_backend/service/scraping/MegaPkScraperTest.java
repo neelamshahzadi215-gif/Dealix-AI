@@ -74,30 +74,25 @@ class MegaPkScraperTest {
 
     @Test
     void disabledScraperShouldNotFetchPages() {
-
         SearchQuery query = new SearchQuery(
                 "Samsung", "Galaxy S26",
                 List.of("256GB"), null, null
         );
 
         assertTrue(scraper.search(query).isEmpty());
-
         verifyNoInteractions(pageFetcher);
     }
 
     @Test
     void nullQueryShouldReturnEmptyList() {
-
         enableScraper();
 
         assertTrue(scraper.search(null).isEmpty());
-
         verifyNoInteractions(pageFetcher);
     }
 
     @Test
     void emptySearchHtmlShouldReturnEmptyList() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -109,13 +104,11 @@ class MegaPkScraperTest {
                 .thenReturn(Optional.empty());
 
         assertTrue(scraper.search(query).isEmpty());
-
         verify(pageFetcher, times(1)).fetchHtml(anyString());
     }
 
     @Test
     void shouldExtractValidMegaProductOffer() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -152,7 +145,6 @@ class MegaPkScraperTest {
 
     @Test
     void invalidProductUrlsShouldBeRejected() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -177,13 +169,11 @@ class MegaPkScraperTest {
                 .thenReturn(Optional.of(searchHtml));
 
         assertTrue(scraper.search(query).isEmpty());
-
         verify(pageFetcher, times(2)).fetchHtml(anyString());
     }
 
     @Test
     void missingPriceShouldRejectProduct() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -207,7 +197,6 @@ class MegaPkScraperTest {
 
     @Test
     void outOfStockProductShouldBeIdentified() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -220,7 +209,6 @@ class MegaPkScraperTest {
         List<RawOffer> offers = scraper.search(query);
 
         assertEquals(1, offers.size());
-
         assertEquals(
                 "OUT_OF_STOCK",
                 offers.get(0).availability()
@@ -229,7 +217,6 @@ class MegaPkScraperTest {
 
     @Test
     void unknownAvailabilityShouldBeIdentified() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -242,7 +229,6 @@ class MegaPkScraperTest {
         List<RawOffer> offers = scraper.search(query);
 
         assertEquals(1, offers.size());
-
         assertEquals(
                 "UNKNOWN",
                 offers.get(0).availability()
@@ -251,7 +237,6 @@ class MegaPkScraperTest {
 
     @Test
     void invalidNaPriceShouldRejectProduct() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -278,7 +263,6 @@ class MegaPkScraperTest {
 
     @Test
     void shouldExtractRamAndStorageSpecifications() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -322,13 +306,11 @@ class MegaPkScraperTest {
 
         assertEquals("16 GB", offer.specifications().get("ram"));
         assertEquals("256 GB", offer.specifications().get("storage"));
-
         assertEquals(2, offer.specifications().size());
     }
 
     @Test
     void shouldReturnEmptySpecificationsWhenTableIsMissing() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -346,7 +328,6 @@ class MegaPkScraperTest {
 
     @Test
     void shouldIgnoreUnrelatedSpecificationRows() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -383,9 +364,9 @@ class MegaPkScraperTest {
         assertEquals(1, offers.size());
         assertTrue(offers.get(0).specifications().isEmpty());
     }
+
     @Test
     void validComparisonPriceShouldBeExtractedAsFallback() {
-
         enableScraper();
 
         SearchQuery query = new SearchQuery(
@@ -401,6 +382,123 @@ class MegaPkScraperTest {
                         <span id="price">N/A</span>
                     </span>
                     <span class="comp_ipro_price">Rs. 245000.00</span>
+                </body>
+                </html>
+                """;
+
+        mockProductPages(productHtml);
+
+        List<RawOffer> offers = scraper.search(query);
+
+        assertEquals(1, offers.size());
+
+        assertEquals(
+                0,
+                new BigDecimal("245000").compareTo(
+                        offers.get(0).price()
+                )
+        );
+    }
+
+    // NEW TEST 1: "Not available" must mean OUT_OF_STOCK.
+
+    @Test
+    void notAvailableShouldReturnOutOfStock() {
+        enableScraper();
+
+        SearchQuery query = new SearchQuery(
+                "Samsung", "Galaxy S26",
+                List.of(), null, null
+        );
+
+        mockProductPages(productHtml("Product not available"));
+
+        List<RawOffer> offers = scraper.search(query);
+
+        assertEquals(1, offers.size());
+        assertEquals(
+                "OUT_OF_STOCK",
+                offers.get(0).availability()
+        );
+    }
+
+    // NEW TEST 2: Unrelated use of "available" must not mean IN_STOCK.
+    // This test is expected to expose the current implementation bug.
+
+    @Test
+    void availableWordInUnrelatedTextShouldNotReturnInStock() {
+        enableScraper();
+
+        SearchQuery query = new SearchQuery(
+                "Samsung", "Galaxy S26",
+                List.of(), null, null
+        );
+
+        mockProductPages(
+                productHtml("More payment options are available")
+        );
+
+        List<RawOffer> offers = scraper.search(query);
+
+        assertEquals(1, offers.size());
+        assertEquals(
+                "UNKNOWN",
+                offers.get(0).availability()
+        );
+    }
+
+    // NEW TEST 3: Duplicate product URLs must be fetched only once.
+
+    @Test
+    void duplicateProductUrlsShouldBeRemoved() {
+        enableScraper();
+
+        SearchQuery query = new SearchQuery(
+                "Samsung", "Galaxy S26",
+                List.of(), null, null
+        );
+
+        String duplicateSearchHtml = """
+                <html><body>
+                    <div class="image">
+                        <a href="%s">Product one</a>
+                    </div>
+                    <div class="image">
+                        <a href="%s">Product duplicate</a>
+                    </div>
+                </body></html>
+                """.formatted(PRODUCT_URL, PRODUCT_URL);
+
+        when(pageFetcher.fetchHtml(anyString()))
+                .thenReturn(
+                        Optional.of(duplicateSearchHtml),
+                        Optional.of(productHtml("In Stock"))
+                );
+
+        List<RawOffer> offers = scraper.search(query);
+
+        assertEquals(1, offers.size());
+        verify(pageFetcher, times(2)).fetchHtml(anyString());
+    }
+
+    // NEW TEST 4: Visible #price must be used if primary price is invalid.
+
+    @Test
+    void shouldUseVisiblePriceWhenPrimaryPriceIsInvalid() {
+        enableScraper();
+
+        SearchQuery query = new SearchQuery(
+                "Samsung", "Galaxy S26",
+                List.of(), null, null
+        );
+
+        String productHtml = """
+                <html>
+                <body>
+                    <h1>Samsung Galaxy S26</h1>
+                    <span class="desc-price" content="N/A"></span>
+                    <span id="price">245,000 - PKR</span>
+                    <p>In Stock</p>
                 </body>
                 </html>
                 """;

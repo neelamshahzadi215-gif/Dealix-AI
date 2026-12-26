@@ -44,3 +44,9 @@ app.*.map.json
 /android/app/profile
 /android/app/release
 
+
+# Dealix scraping API secrets and local test data
+**/apify token.txt
+**/apify_api_*.txt
+**/SCRAPE_DO_TOKEN*.txt
+**/daraz-apify-test.json

@@ -6,6 +6,7 @@ import com.dealix.dealix_backend.repository.ProductRepository;
 import com.dealix.dealix_backend.service.ScrapeLogService;
 import com.dealix.dealix_backend.service.matching.PriceSanityChecker;
 import com.dealix.dealix_backend.service.matching.ProductMatcher;
+import com.dealix.dealix_backend.service.matching.QueryOfferMatcher;
 import com.dealix.dealix_backend.service.matching.TitleNormalizer;
 
 import org.junit.jupiter.api.BeforeEach;
@@ -464,6 +465,68 @@ class SearchOrchestratorTest {
         );
 
         verify(circuitBreaker).recordSuccess("priceoye");
+    }
+
+    @Test
+    void shouldReturnOnlyMatchingDarazOffersForGeneralSearch() {
+
+        QueryOfferMatcher realQueryMatcher =
+                new QueryOfferMatcher(new TitleNormalizer());
+
+        SearchOrchestrator darazOrchestrator =
+                new SearchOrchestrator(
+                        productRepository,
+                        null,
+                        queryBuilder,
+                        scraperRegistry,
+                        rateLimiter,
+                        circuitBreaker,
+                        productMatcher,
+                        realQueryMatcher,
+                        new PriceSanityChecker(),
+                        scrapeLogService,
+                        persistenceService
+                );
+
+        RawOffer validOffer = createOffer(
+                "Samsung Galaxy S26 - 256 GB",
+                "283999"
+        );
+
+        RawOffer accessoryOffer = createOffer(
+                "Samsung Galaxy S26 back cover",
+                "499"
+        );
+
+        when(scraper.storeCode()).thenReturn("DARAZ");
+
+        when(circuitBreaker.isAvailable("DARAZ"))
+                .thenReturn(true);
+
+        when(scraper.search(any(SearchQuery.class)))
+                .thenReturn(List.of(validOffer, accessoryOffer));
+
+        SearchOrchestrator.GeneralSearchResult result =
+                darazOrchestrator.searchByQuery("Samsung Galaxy S26");
+
+        assertEquals(1, result.matchedOffers().size());
+
+        assertEquals(validOffer, result.matchedOffers().get(0));
+
+        assertEquals(1, result.storeResults().size());
+
+        SearchOrchestrator.StoreRefreshResult storeResult =
+                result.storeResults().get(0);
+
+        assertEquals("DARAZ", storeResult.storeCode());
+        assertEquals("SUCCESS", storeResult.status());
+        assertEquals(1, storeResult.matchedOffersCount());
+
+        verify(rateLimiter).waitBeforeRequest("DARAZ");
+
+        verify(circuitBreaker).recordSuccess("DARAZ");
+
+        verifyNoInteractions(persistenceService);
     }
 
     private RawOffer createOffer(
