@@ -280,6 +280,46 @@ class ScrapedOfferPersistenceServiceTest {
         verify(priceHistoryRepository, never()).save(any());
     }
 
+    // Regression test: general refresh must preserve an existing variant ID.
+    @Test
+    void shouldPreserveExistingVariantWhenGeneralRefreshCannotIdentifyVariant() {
+        ProductOffer existingOffer = new ProductOffer(
+                4L,
+                2L,
+                "S26-EXISTING",
+                "Samsung Galaxy S26 256GB 12GB RAM Black",
+                "Seller",
+                "https://example.com/product",
+                new BigDecimal("240000"),
+                BigDecimal.ZERO,
+                "PKR",
+                "IN_STOCK"
+        );
+
+        existingOffer.setVariantId(1L);
+
+        when(productOfferRepository.findByStoreIdAndExternalListingId(
+                2L, "S26-EXISTING"
+        )).thenReturn(Optional.of(existingOffer));
+
+        // Insufficient variant information in the refreshed title.
+        RawOffer rawOffer = createOffer(
+                "S26-EXISTING",
+                "Samsung Galaxy S26"
+        );
+
+        int result = service.saveOffers(
+                4L,
+                "priceoye",
+                List.of(rawOffer)
+        );
+
+        assertEquals(1, result);
+        assertEquals(1L, existingOffer.getVariantId());
+
+        verify(productOfferRepository).saveAndFlush(existingOffer);
+    }
+
     @Test
     void shouldReturn404WhenSelectedVariantDoesNotExist() {
         when(productVariantRepository.findByIdAndProductIdAndStatus(

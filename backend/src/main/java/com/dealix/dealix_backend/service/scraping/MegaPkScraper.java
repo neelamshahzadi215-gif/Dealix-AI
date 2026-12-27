@@ -424,6 +424,7 @@ public class MegaPkScraper implements StoreScraper {
 
         return specifications;
     }
+
     // --------------------------------------------------
     // Extract Product ID
     // --------------------------------------------------
@@ -590,9 +591,10 @@ public class MegaPkScraper implements StoreScraper {
             return "OUT_OF_STOCK";
         }
 
-        if (value.contains("in stock")
-                || value.contains("available")) {
-
+        // Only explicit stock wording confirms availability.
+        // Generic "available" may refer to payment options
+        // or other unrelated page content.
+        if (value.contains("in stock")) {
             return "IN_STOCK";
         }
 

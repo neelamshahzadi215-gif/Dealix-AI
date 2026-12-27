@@ -263,7 +263,12 @@ public class ScrapedOfferPersistenceService {
                 );
 
                 offer.setNormalizedUrlHash(normalizedUrlHash);
-                offer.setVariantId(matchedVariantId);
+
+                // Preserve an existing variant assignment when the
+                // refreshed listing cannot identify a matching variant.
+                if (matchedVariantId != null) {
+                    offer.setVariantId(matchedVariantId);
+                }
 
                 productOfferRepository.saveAndFlush(offer);
 
